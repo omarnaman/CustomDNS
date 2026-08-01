@@ -1,0 +1,3 @@
+# Server config used inside Docker Compose.
+listen: ":8080"
+database: "postgres://customdns:customdns@postgres:5432/customdns?sslmode=disable"

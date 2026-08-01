@@ -1,0 +1,6 @@
+# Client configuration
+server_url: "http://localhost:8080"
+# Leave empty to use the OS default hosts path.
+hosts_file: ""
+# Poll interval used as a fallback if the WebSocket disconnects (seconds).
+poll_interval_seconds: 60

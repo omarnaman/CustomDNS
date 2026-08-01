@@ -1,0 +1,20 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+custom-dns
+custom-dns-server
+custom-dns-client
+
+# Go
+/vendor/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local env
+.env
+*.local.yaml
