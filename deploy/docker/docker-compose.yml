@@ -23,7 +23,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    environment: {}
+    environment:
+      # Optional overrides (take precedence over the mounted YAML):
+      # CUSTOM_DNS_LISTEN: ":8080"
+      # CUSTOM_DNS_DATABASE: "postgres://customdns:customdns@postgres:5432/customdns?sslmode=disable"
     volumes:
       - ./server.docker.yaml:/etc/custom-dns/server.yaml:ro
     ports:

@@ -52,6 +52,13 @@ Config used in Compose: [`deploy/docker/server.docker.yaml`](deploy/docker/serve
 go run ./cmd/server -config configs/server.yaml
 ```
 
+Environment variables override YAML values (defaults < file < env):
+
+| Variable | Config key |
+|----------|------------|
+| `CUSTOM_DNS_LISTEN` | `listen` |
+| `CUSTOM_DNS_DATABASE` | `database` |
+
 ## Client
 
 Configure [`configs/client.yaml`](configs/client.yaml), then:
@@ -65,6 +72,14 @@ custom-dns status
 custom-dns sync
 custom-dns stop
 ```
+
+Environment overrides:
+
+| Variable | Config key |
+|----------|------------|
+| `CUSTOM_DNS_SERVER_URL` | `server_url` |
+| `CUSTOM_DNS_HOSTS_FILE` | `hosts_file` |
+| `CUSTOM_DNS_POLL_INTERVAL_SECONDS` | `poll_interval_seconds` |
 
 ### Hosts file section
 

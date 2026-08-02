@@ -7,6 +7,12 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Environment variable names that override YAML values.
+const (
+	EnvListen   = "CUSTOM_DNS_LISTEN"
+	EnvDatabase = "CUSTOM_DNS_DATABASE"
+)
+
 // Config holds server runtime settings.
 type Config struct {
 	Listen   string `yaml:"listen"`
@@ -21,7 +27,8 @@ func Default() Config {
 	}
 }
 
-// Load reads YAML from path and merges over defaults.
+// Load reads YAML from path, then applies environment variable overrides.
+// Precedence: defaults < YAML file < environment variables.
 func Load(path string) (Config, error) {
 	cfg := Default()
 	data, err := os.ReadFile(path)
@@ -31,6 +38,7 @@ func Load(path string) (Config, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return cfg, fmt.Errorf("parse config: %w", err)
 	}
+	applyEnv(&cfg)
 	if cfg.Listen == "" {
 		cfg.Listen = ":8080"
 	}
@@ -38,4 +46,13 @@ func Load(path string) (Config, error) {
 		return cfg, fmt.Errorf("database connection string is required")
 	}
 	return cfg, nil
+}
+
+func applyEnv(cfg *Config) {
+	if v, ok := os.LookupEnv(EnvListen); ok && v != "" {
+		cfg.Listen = v
+	}
+	if v, ok := os.LookupEnv(EnvDatabase); ok && v != "" {
+		cfg.Database = v
+	}
 }

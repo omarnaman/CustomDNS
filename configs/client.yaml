@@ -1,4 +1,5 @@
 # Client configuration
+# Overrides: CUSTOM_DNS_SERVER_URL, CUSTOM_DNS_HOSTS_FILE, CUSTOM_DNS_POLL_INTERVAL_SECONDS
 server_url: "http://localhost:8080"
 # Leave empty to use the OS default hosts path.
 hosts_file: ""

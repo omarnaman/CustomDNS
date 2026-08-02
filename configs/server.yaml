@@ -1,3 +1,4 @@
 # Server configuration
+# Overrides: CUSTOM_DNS_LISTEN, CUSTOM_DNS_DATABASE
 listen: ":8080"
 database: "postgres://customdns:customdns@localhost:5432/customdns?sslmode=disable"

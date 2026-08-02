@@ -4,9 +4,17 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strconv"
 	"time"
 
 	"gopkg.in/yaml.v3"
+)
+
+// Environment variable names that override YAML values.
+const (
+	EnvServerURL           = "CUSTOM_DNS_SERVER_URL"
+	EnvHostsFile           = "CUSTOM_DNS_HOSTS_FILE"
+	EnvPollIntervalSeconds = "CUSTOM_DNS_POLL_INTERVAL_SECONDS"
 )
 
 // Config holds client runtime settings.
@@ -41,7 +49,8 @@ func (c Config) PollInterval() time.Duration {
 	return time.Duration(c.PollIntervalSeconds) * time.Second
 }
 
-// Load reads YAML from path and merges over defaults.
+// Load reads YAML from path, then applies environment variable overrides.
+// Precedence: defaults < YAML file < environment variables.
 func Load(path string) (Config, error) {
 	cfg := Default()
 	data, err := os.ReadFile(path)
@@ -51,6 +60,9 @@ func Load(path string) (Config, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return cfg, fmt.Errorf("parse config: %w", err)
 	}
+	if err := applyEnv(&cfg); err != nil {
+		return cfg, err
+	}
 	if cfg.ServerURL == "" {
 		cfg.ServerURL = "http://localhost:8080"
 	}
@@ -58,4 +70,21 @@ func Load(path string) (Config, error) {
 		cfg.HostsFile = DefaultHostsPath()
 	}
 	return cfg, nil
+}
+
+func applyEnv(cfg *Config) error {
+	if v, ok := os.LookupEnv(EnvServerURL); ok && v != "" {
+		cfg.ServerURL = v
+	}
+	if v, ok := os.LookupEnv(EnvHostsFile); ok && v != "" {
+		cfg.HostsFile = v
+	}
+	if v, ok := os.LookupEnv(EnvPollIntervalSeconds); ok && v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", EnvPollIntervalSeconds, err)
+		}
+		cfg.PollIntervalSeconds = n
+	}
+	return nil
 }
