@@ -12,6 +12,7 @@ import (
 
 	"github.com/onaman/custom_dns/internal/client/ipc"
 	"github.com/onaman/custom_dns/internal/client/sync"
+	"github.com/onaman/custom_dns/internal/client/winsvc"
 )
 
 // Run starts the Windows system tray UI (blocking).
@@ -87,7 +88,7 @@ func onReady() {
 
 // StartService starts the Windows service named CustomDNS.
 func StartService() error {
-	return runService("start")
+	return winsvc.Start()
 }
 
 // StopService stops the Windows service named CustomDNS.
@@ -96,5 +97,5 @@ func StopService() error {
 	if _, err := ipc.Call(ipc.DefaultSocketPath(), ipc.CmdStop); err == nil {
 		return nil
 	}
-	return runService("stop")
+	return winsvc.Stop()
 }

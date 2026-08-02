@@ -2,22 +2,6 @@
 
 package tray
 
-import (
-	"fmt"
-	"os"
-	"os/exec"
-)
-
-func runService(action string) error {
-	cmd := exec.Command("sc", action, "CustomDNS")
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("sc %s CustomDNS: %w", action, err)
-	}
-	return nil
-}
-
 // Tiny 16x16 blue PNG used as a placeholder tray icon.
 var defaultIcon = []byte{
 	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,

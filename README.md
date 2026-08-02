@@ -93,9 +93,10 @@ The client manages a delimited block:
 
 ### Windows
 
-- Install as a service: run [`deploy/windows/install-service.bat`](deploy/windows/install-service.bat) as Administrator
+- Install as a service: run [`deploy/windows/install-service.bat`](deploy/windows/install-service.bat) as Administrator (Command Prompt). The `serve` command speaks the Windows Service Control Manager protocol so the service is marked Running/Stopped correctly.
 - System tray: `custom-dns tray` (right-click for Sync / Status / Start / Stop / Quit)
 - CLI commands work the same as on other platforms
+- Rebuild for Windows after pulling SCM support: `GOOS=windows GOARCH=amd64 go build -o custom-dns.exe ./cmd/client`
 
 ### Linux (systemd user unit)
 

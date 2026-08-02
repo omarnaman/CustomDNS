@@ -16,6 +16,7 @@ import (
 	"github.com/onaman/custom_dns/internal/client/ipc"
 	"github.com/onaman/custom_dns/internal/client/sync"
 	"github.com/onaman/custom_dns/internal/client/tray"
+	"github.com/onaman/custom_dns/internal/client/winsvc"
 )
 
 func main() {
@@ -39,14 +40,14 @@ func main() {
 			fatal(err)
 		}
 	case "start":
-		if err := tray.StartService(); err != nil {
+		if err := startService(); err != nil {
 			fatal(err)
 		}
 		fmt.Println("service start requested")
 	case "stop":
 		// Prefer asking the running daemon to stop; fall back to OS service stop.
 		if err := runRemote(ipc.CmdStop); err != nil {
-			if err2 := tray.StopService(); err2 != nil {
+			if err2 := stopService(); err2 != nil {
 				fatal(fmt.Errorf("stop via ipc: %v; via service: %v", err, err2))
 			}
 		}
@@ -95,15 +96,23 @@ func runServe(args []string) error {
 	syncer := sync.New(cfg.ServerURL, cfg.HostsFile, cfg.PollInterval())
 	d := daemon.New(syncer, socketPath)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	// On Windows, optionally show the tray while serving.
-	if runtime.GOOS == "windows" && os.Getenv("CUSTOM_DNS_TRAY") == "1" {
-		go tray.Run()
+	run := func(ctx context.Context) error {
+		// On Windows interactive runs, optionally show the tray while serving.
+		if runtime.GOOS == "windows" && os.Getenv("CUSTOM_DNS_TRAY") == "1" {
+			go tray.Run()
+		}
+		return d.Run(ctx)
 	}
 
-	return d.Run(ctx)
+	// When launched by the Windows Service Control Manager, speak the SCM protocol
+	// so the service is marked Running / Stopped correctly.
+	if winsvc.IsService() {
+		return winsvc.Run(run)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return run(ctx)
 }
 
 func runRemote(command string) error {
@@ -133,6 +142,20 @@ func runStatus() error {
 	}
 	printStatusPayload(resp.Payload)
 	return nil
+}
+
+func startService() error {
+	if runtime.GOOS == "windows" {
+		return winsvc.Start()
+	}
+	return tray.StartService()
+}
+
+func stopService() error {
+	if runtime.GOOS == "windows" {
+		return winsvc.Stop()
+	}
+	return tray.StopService()
 }
 
 func printStatusPayload(payload json.RawMessage) {
