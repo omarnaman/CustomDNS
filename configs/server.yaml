@@ -2,3 +2,15 @@
 # Overrides: CUSTOM_DNS_LISTEN, CUSTOM_DNS_DATABASE
 listen: ":8080"
 database: "postgres://customdns:customdns@localhost:5432/customdns?sslmode=disable"
+
+# Sync entries to AdGuard Home as DNS rewrites. CustomDNS is the source of truth.
+# Overrides: CUSTOM_DNS_ADGUARD_{ENABLED,URL,USERNAME,PASSWORD,SYNC_INTERVAL_SECONDS,PRUNE}
+plugins:
+  adguardhome:
+    enabled: false
+    url: "http://localhost:3000"
+    username: ""
+    password: ""
+    sync_interval_seconds: 60
+    # true also deletes AdGuard Home rewrites that CustomDNS never managed.
+    prune: false

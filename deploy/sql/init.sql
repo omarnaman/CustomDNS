@@ -16,3 +16,10 @@ CREATE TABLE IF NOT EXISTS meta (
 INSERT INTO meta (key, value)
 VALUES ('list_version', '0')
 ON CONFLICT (key) DO NOTHING;
+
+-- Hostnames the AdGuard Home plugin manages, per AdGuard Home instance.
+CREATE TABLE IF NOT EXISTS adguard_managed (
+    instance text NOT NULL,
+    hostname text NOT NULL,
+    PRIMARY KEY (instance, hostname)
+);

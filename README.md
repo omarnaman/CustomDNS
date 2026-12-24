@@ -59,6 +59,42 @@ Environment variables override YAML values (defaults < file < env):
 | `CUSTOM_DNS_LISTEN` | `listen` |
 | `CUSTOM_DNS_DATABASE` | `database` |
 
+The AdGuard Home plugin has its own variables, listed below.
+
+## AdGuard Home plugin
+
+The server can push its entries to an [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) instance as DNS rewrites, so devices without the client resolve them too. Enable it in the server config:
+
+```yaml
+plugins:
+  adguardhome:
+    enabled: true
+    url: "http://adguard.lan:3000"
+    username: "admin"
+    password: "secret"
+    sync_interval_seconds: 60
+    prune: false
+```
+
+| Variable | Config key (under `plugins.adguardhome`) |
+|----------|------------|
+| `CUSTOM_DNS_ADGUARD_ENABLED` | `enabled` |
+| `CUSTOM_DNS_ADGUARD_URL` | `url` |
+| `CUSTOM_DNS_ADGUARD_USERNAME` | `username` |
+| `CUSTOM_DNS_ADGUARD_PASSWORD` | `password` |
+| `CUSTOM_DNS_ADGUARD_SYNC_INTERVAL_SECONDS` | `sync_interval_seconds` |
+| `CUSTOM_DNS_ADGUARD_PRUNE` | `prune` |
+
+The sync is one-way, with CustomDNS as the source of truth. It runs on startup, after every API change, and every `sync_interval_seconds` to undo edits made in AdGuard Home.
+
+- **Hostnames in CustomDNS** get exactly one enabled rewrite. Any other rewrite for the same hostname is replaced, including ones you created by hand.
+- **Hostnames deleted from CustomDNS** are deleted from AdGuard Home.
+- **All other rewrites** are left alone, unless `prune: true`, which deletes every rewrite that is not in CustomDNS.
+
+Managed hostnames are tracked in the `adguard_managed` table, which the server creates if it is missing. Disabling the plugin leaves the existing rewrites in place.
+
+The CustomDNS API has no authentication, so with this plugin anyone who can reach it can change DNS answers for every device that uses AdGuard Home. Keep it on a trusted network.
+
 ## Client
 
 Configure [`configs/client.yaml`](configs/client.yaml), then:
@@ -135,7 +171,7 @@ GOOS=linux GOARCH=amd64 go build -o bin/custom-dns-linux ./cmd/client
 cmd/server          Server entrypoint
 cmd/client          Client CLI / daemon / tray
 internal/api        Shared JSON types
-internal/server     HTTP, WebSocket, store, config
+internal/server     HTTP, WebSocket, store, config, plugins
 internal/client     Sync, hosts writer, IPC, tray
 deploy/sql          init.sql for fresh databases
 deploy/docker       Dockerfile + Compose

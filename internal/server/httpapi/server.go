@@ -11,16 +11,22 @@ import (
 	"github.com/onaman/custom_dns/internal/server/ws"
 )
 
+// Notifier is told about every new list version.
+type Notifier interface {
+	Notify(version int64)
+}
+
 // Server exposes the REST API and WebSocket endpoint.
 type Server struct {
-	store *store.Store
-	hub   *ws.Hub
-	mux   *http.ServeMux
+	store    *store.Store
+	hub      *ws.Hub
+	notifier Notifier
+	mux      *http.ServeMux
 }
 
 // New builds an HTTP handler for the DNS translation API.
-func New(st *store.Store, hub *ws.Hub) *Server {
-	s := &Server{store: st, hub: hub, mux: http.NewServeMux()}
+func New(st *store.Store, hub *ws.Hub, notifier Notifier) *Server {
+	s := &Server{store: st, hub: hub, notifier: notifier, mux: http.NewServeMux()}
 	s.routes()
 	return s
 }
@@ -72,7 +78,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
-	s.hub.BroadcastVersion(version)
+	s.listChanged(version)
 	writeJSON(w, http.StatusCreated, api.VersionResponse{Version: version})
 }
 
@@ -88,7 +94,7 @@ func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
-	s.hub.BroadcastVersion(version)
+	s.listChanged(version)
 	writeJSON(w, http.StatusOK, api.VersionResponse{Version: version})
 }
 
@@ -99,8 +105,14 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
-	s.hub.BroadcastVersion(version)
+	s.listChanged(version)
 	writeJSON(w, http.StatusOK, api.VersionResponse{Version: version})
+}
+
+// listChanged announces a new list version to clients and plugins.
+func (s *Server) listChanged(version int64) {
+	s.hub.BroadcastVersion(version)
+	s.notifier.Notify(version)
 }
 
 func writeStoreError(w http.ResponseWriter, err error) {
