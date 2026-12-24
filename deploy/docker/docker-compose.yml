@@ -27,6 +27,10 @@ services:
       # Optional overrides (take precedence over the mounted YAML):
       # CUSTOM_DNS_LISTEN: ":8080"
       # CUSTOM_DNS_DATABASE: "postgres://customdns:customdns@postgres:5432/customdns?sslmode=disable"
+      # CUSTOM_DNS_ADGUARD_ENABLED: "true"
+      # CUSTOM_DNS_ADGUARD_URL: "http://adguardhome:3000"
+      # CUSTOM_DNS_ADGUARD_USERNAME: "admin"
+      # CUSTOM_DNS_ADGUARD_PASSWORD: "${ADGUARD_PASSWORD}"
     volumes:
       - ./server.docker.yaml:/etc/custom-dns/server.yaml:ro
     ports:

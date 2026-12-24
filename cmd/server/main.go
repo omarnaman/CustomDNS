@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/onaman/custom_dns/internal/server/config"
 	"github.com/onaman/custom_dns/internal/server/httpapi"
+	"github.com/onaman/custom_dns/internal/server/plugin"
+	"github.com/onaman/custom_dns/internal/server/plugin/adguardhome"
 	"github.com/onaman/custom_dns/internal/server/store"
 	"github.com/onaman/custom_dns/internal/server/ws"
 )
@@ -34,8 +37,15 @@ func main() {
 	}
 	defer st.Close()
 
+	plugins, err := loadPlugins(ctx, cfg.Plugins, st)
+	if err != nil {
+		log.Fatalf("plugins: %v", err)
+	}
+	manager := plugin.NewManager(plugins...)
+	manager.Start(ctx)
+
 	hub := ws.NewHub()
-	apiServer := httpapi.New(st, hub)
+	apiServer := httpapi.New(st, hub, manager)
 
 	srv := &http.Server{
 		Addr:              cfg.Listen,
@@ -56,4 +66,21 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown: %v", err)
 	}
+	manager.Wait()
+}
+
+// loadPlugins builds the plugins enabled in the config.
+func loadPlugins(ctx context.Context, cfg config.Plugins, st *store.Store) ([]plugin.Plugin, error) {
+	var plugins []plugin.Plugin
+	if cfg.AdGuardHome.Enabled {
+		p, err := adguardhome.New(cfg.AdGuardHome, st)
+		if err != nil {
+			return nil, fmt.Errorf("adguardhome: %w", err)
+		}
+		if err := st.EnsureAdGuardSchema(ctx); err != nil {
+			return nil, fmt.Errorf("adguardhome: %w", err)
+		}
+		plugins = append(plugins, p)
+	}
+	return plugins, nil
 }
